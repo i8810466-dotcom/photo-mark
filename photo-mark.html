@@ -87,6 +87,9 @@ output{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:v
   .actions{background:linear-gradient(transparent,var(--bg) 18%)}
 }
 @media (max-width:860px){
+  .top{flex-wrap:wrap;gap:6px 10px;padding:10px 16px 4px}
+  .top h1{flex:1}
+  .top .tag{order:3;flex:1 0 100%;font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .wrap{grid-template-columns:1fr}
   .stage{top:0;z-index:5;background:var(--bg);padding:6px 0 8px}
   #cv{max-height:32vh;width:auto}
@@ -437,7 +440,7 @@ function renderStrip(){
   });
   $("#count").textContent=items.length?t("count",items.length):"";
 }
-function updateGo(){const b=$("#goBtn");b.textContent=t("go",items.length);b.disabled=busy||!items.length}
+function updateGo(){const b=$("#goBtn");b.textContent=items.length?t("go",items.length):t("pick");b.disabled=busy}
 
 /* ---------- logo ---------- */
 function loadLogo(f){
@@ -577,6 +580,7 @@ function init(){
   $("#noUp").addEventListener("change",e=>{S.noUp=e.target.checked;persist();renderStrip();draw()});
   $("#text").addEventListener("input",e=>{S.text=e.target.value;persist();draw()});
   $("#width").addEventListener("input",e=>{const v=parseInt(e.target.value,10);if(v>=200&&v<=8000){S.width=v;persist();renderStrip();draw()}});
+  $("#width").addEventListener("change",e=>{const v=parseInt(e.target.value,10);S.width=clamp(Number.isFinite(v)?v:S.width,200,8000);e.target.value=S.width;persist();renderStrip();draw()});
   $("#maxKB").addEventListener("input",e=>{S.maxKB=Math.max(0,parseInt(e.target.value,10)||0);persist()});
   $("#suffix").addEventListener("input",e=>{S.suffix=e.target.value.replace(/[\\/:*?"<>|]/g,"");persist()});
   $("#files").addEventListener("change",e=>{addFiles(e.target.files);e.target.value=""});
@@ -584,7 +588,7 @@ function init(){
   for(const id of ["#pickBtn"]) $(id).addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#files").click()}});
   document.querySelector('label[for="logoIn"]').addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#logoIn").click()}});
   $("#clearBtn").addEventListener("click",()=>{items=[];sel=0;prevCache={id:0,canvas:null};clearResults();renderStrip();draw();updateGo()});
-  $("#goBtn").addEventListener("click",processAll);
+  $("#goBtn").addEventListener("click",()=>{if(!items.length)$("#files").click();else processAll()});
   $("#zipBtn").addEventListener("click",async()=>{if(!results.length)return;const z=await makeZip(results);saveBlob("photo-mark.zip",z);countEvent("zip-download","zip download")});
   $("#shareBtn").addEventListener("click",async()=>{try{await navigator.share({files:filesForShare()})}catch(e){}});
   $("#lang").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";applyLang()});
