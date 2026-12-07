@@ -1,0 +1,6 @@
+dist/photo-mark.preview.html
+*.png
+*.zip
+zipout/
+halo_*.jpg
+SEMI_TW_lockup*
