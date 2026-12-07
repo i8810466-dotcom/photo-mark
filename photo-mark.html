@@ -30,6 +30,7 @@ button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .top{display:flex;align-items:center;gap:12px;padding:14px 16px;max-width:1200px;margin:0 auto}
 .top h1{font-size:20px;margin:0;letter-spacing:.2px}
+.top .ghost{white-space:nowrap}
 .top .tag{color:var(--mute);font-size:13px;flex:1;min-width:0}
 .ghost{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
 .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,.8fr);gap:18px;max-width:1200px;margin:0 auto;padding:0 16px 40px;align-items:start}
@@ -73,8 +74,18 @@ output{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:v
 .ri .s.bad{color:var(--warn)}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mute);font-size:13px}
 .drop.over{border-color:var(--accent);background:var(--soft)}
+.card>div[id$="Box"]{display:flex;flex-direction:column;gap:12px}
 .hide{display:none!important}
 .sr{position:absolute;left:-9999px}
+@media (min-width:861px){
+  .wrap{grid-template-columns:minmax(0,1fr) clamp(350px,38vw,460px);align-items:start}
+  .stage{top:8px}
+  .pbox{justify-content:center;min-height:calc(100dvh - 210px)}
+  #cv{max-height:calc(100dvh - 250px);width:auto;max-width:100%}
+  .wrap{padding-bottom:12px}
+  .panel{position:sticky;top:8px;max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;padding:0 6px 0 0;scrollbar-gutter:stable;scrollbar-width:thin}
+  .actions{background:linear-gradient(transparent,var(--bg) 18%)}
+}
 @media (max-width:860px){
   .wrap{grid-template-columns:1fr}
   .stage{top:0;z-index:5;background:var(--bg);padding:6px 0 8px}
@@ -85,11 +96,13 @@ output{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:v
 }
 @media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
 </style>
+<script>try{var th=localStorage.getItem("photomark.theme");if(th==="light"||th==="dark")document.documentElement.setAttribute("data-theme",th)}catch(e){}</script>
 </head>
 <body>
 <header class="top">
   <h1>Photo Mark</h1>
   <span class="tag" data-i="tagline"></span>
+  <button class="ghost" id="theme" type="button"></button>
   <button class="ghost" id="lang" type="button">EN</button>
 </header>
 
@@ -210,7 +223,7 @@ const MIN_W=775,MIN_H=515; /* backend recommended minimum; warn only below this 
 
 /* ---------- i18n ---------- */
 const T={
-zh:{tagline:"批次裁成同一尺寸並加水印。照片只在你的裝置上處理，不會上傳。",
+zh:{th_auto:"◐ 自動",th_light:"☀ 淺色",th_dark:"☾ 深色",themeT:"外觀：自動／淺色／深色",tagline:"批次裁成同一尺寸並加水印。照片只在你的裝置上處理，不會上傳。",
  hintDrag:"單個水印模式下，可直接在預覽上拖曳調整位置。",
  h_photos:"1. 照片",drop:"把照片拖到這裡，或按下方按鈕選擇",pick:"選擇照片",clear:"清除",
  h_output:"2. 輸出",ratio:"比例",origRatio:"原比例",width:"寬度",format:"格式",maxkb:"檔案上限",noUp:"不放大小圖（來源較小時維持原寬度）",suffix:"檔名後綴",
@@ -225,7 +238,7 @@ zh:{tagline:"批次裁成同一尺寸並加水印。照片只在你的裝置上�
  save:"存檔",saved:"已存檔。",declined:"已取消。",
  privacy:"所有處理都在這個頁面內完成，照片不會離開你的裝置。請確認你有權在照片上使用該水印與 Logo。",
  dimOut:(w,h)=>`輸出 ${w}×${h}`},
-en:{tagline:"Crop photos to one size and add a watermark. Everything runs on your device; nothing is uploaded.",
+en:{th_auto:"◐ Auto",th_light:"☀ Light",th_dark:"☾ Dark",themeT:"Appearance: auto / light / dark",tagline:"Crop photos to one size and add a watermark. Everything runs on your device; nothing is uploaded.",
  hintDrag:"In single mode, drag on the preview to move the watermark.",
  h_photos:"1. Photos",drop:"Drop photos here, or use the button below",pick:"Choose photos",clear:"Clear",
  h_output:"2. Output",ratio:"Ratio",origRatio:"Original",width:"Width",format:"Format",maxkb:"Max size",noUp:"Don't upscale small photos (keep source width)",suffix:"Filename suffix",
@@ -317,7 +330,7 @@ function drawHalo(ctx,mark,x,y,W,strength,lightMark,opacity){
   const sil=mk(mark.width+2*pad,mark.height+2*pad),sx=sil.getContext("2d");
   for(let a=0;a<8;a++){const ang=a*Math.PI/4;sx.drawImage(tmp,pad+Math.cos(ang)*g,pad+Math.sin(ang)*g)}
   sx.drawImage(tmp,pad,pad);
-  const OFF=sil.width+64;
+  const OFF=ctx.canvas.width+sil.width+64;
   ctx.save();ctx.shadowColor=lightMark?"#000":"#fff";ctx.shadowBlur=blur*2;ctx.shadowOffsetX=OFF;ctx.shadowOffsetY=0;
   ctx.globalAlpha=Math.min(1,.75*strength*opacity);
   ctx.drawImage(sil,x-pad-OFF,y-pad);ctx.drawImage(sil,x-pad-OFF,y-pad);
@@ -479,6 +492,7 @@ function renderResults(){
   const box=$("#res");box.textContent="";
   if(!results.length){$("#resCard").classList.add("hide");return}
   $("#resCard").classList.remove("hide");
+  try{$("#resCard").scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}
   results.forEach(r=>{
     const d=document.createElement("div");d.className="ri";
     const im=document.createElement("img");im.src=r.thumb;im.alt="";
@@ -574,6 +588,7 @@ function init(){
   $("#zipBtn").addEventListener("click",async()=>{if(!results.length)return;const z=await makeZip(results);saveBlob("photo-mark.zip",z);countEvent("zip-download","zip download")});
   $("#shareBtn").addEventListener("click",async()=>{try{await navigator.share({files:filesForShare()})}catch(e){}});
   $("#lang").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";applyLang()});
+  $("#theme").addEventListener("click",cycleTheme);
   // drag position on preview
   const cv=$("#cv");let drag=false;
   const move=e=>{
@@ -595,10 +610,22 @@ function init(){
   $("#width").value=S.width;$("#maxKB").value=S.maxKB;$("#suffix").value=S.suffix;$("#text").value=S.text;
   applyLang();
 }
+let theme="auto";
+try{const v=localStorage.getItem("photomark.theme");if(v==="light"||v==="dark")theme=v}catch(e){}
+function applyTheme(){
+  const r=document.documentElement;
+  if(theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",theme);
+  const b=$("#theme");b.textContent=t("th_"+theme);b.title=t("themeT");b.setAttribute("aria-label",t("themeT"));
+}
+function cycleTheme(){
+  theme=theme==="auto"?"light":theme==="light"?"dark":"auto";
+  try{if(theme==="auto")localStorage.removeItem("photomark.theme");else localStorage.setItem("photomark.theme",theme)}catch(e){}
+  applyTheme();
+}
 function applyLang(){
   document.documentElement.lang=lang==="zh"?"zh-Hant":"en";
   document.querySelectorAll("[data-i]").forEach(e=>{e.textContent=t(e.dataset.i)});
-  $("#lang").textContent=lang==="zh"?"EN":"中文";
+  $("#lang").textContent=lang==="zh"?"EN":"中文";applyTheme();
   document.title=lang==="zh"?"Photo Mark 批次裁切加水印":"Photo Mark – batch crop & watermark";
   if(logoName)$("#logoName").textContent=t("logoOk",logoName);
   sync();updateGo();renderResults();draw();
